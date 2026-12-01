@@ -17,11 +17,15 @@
 
 [English](./README.md) | **简体中文**
 
-<br />
-
-<img src="./assets/hero-preview.png" alt="影分身 Avatar Studio — 自动运镜、隐形提词器与本机实时虚拟形象" width="100%" />
-
 </div>
+
+https://github.com/user-attachments/assets/ab24b49c-077f-4603-8337-5d625a8c9a7d
+
+<details>
+<summary>📸 展开查看编辑器高清全屏截图</summary>
+<br />
+<img src="./assets/hero-preview.png" alt="影分身 Avatar Studio — 自动运镜、隐形提词器与本机实时虚拟形象" width="100%" />
+</details>
 
 ---
 

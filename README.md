@@ -15,11 +15,15 @@
 
 **English** | [简体中文](./README_CN.md)
 
-<br />
-
-<img src="./assets/hero-preview.png" alt="Avatar Studio — Auto-Zoom, Invisible Teleprompter & On-Device Live Avatar" width="100%" />
-
 </div>
+
+https://github.com/user-attachments/assets/ab24b49c-077f-4603-8337-5d625a8c9a7d
+
+<details>
+<summary>📸 View full-resolution Studio Editor screenshot</summary>
+<br />
+<img src="./assets/hero-preview.png" alt="Avatar Studio — Auto-Zoom, Invisible Teleprompter & On-Device Live Avatar" width="100%" />
+</details>
 
 ---
 

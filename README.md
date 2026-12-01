@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="./app/build/icon.png" width="108" alt="Avatar Studio Icon" />
+
 # Avatar Studio (影分身)
 
 **Open-source, 100% local macOS screen recorder & video editor with built-in 3D VRM / Live2D Avatars, Teleprompter, Auto-Zoom, Offline Speech Text Editing, and an AI-Native Editing CLI.**

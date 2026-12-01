@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="./app/build/icon.png" width="108" alt="影分身 Avatar Studio 图标" />
+
 # 影分身 Avatar Studio
 
 **开源、100% 本地离线的 macOS 录屏剪辑与 IP 形象工作站**

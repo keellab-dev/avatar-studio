@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src 'self' file: blob:; img-src 'self' blob: data: file:; connect-src 'self' file: blob: data:;" />
+  <title>生成 3D 形象</title>
+  <style>body { margin: 0; background: #000; } video, canvas { display: block; }</style>
+</head>
+<body>
+  <!-- 隐藏窗口：编辑器里用 VRM 模型离线重新生成形象轨 -->
+  <video id="v" muted playsinline preload="auto"></video>
+  <canvas id="out"></canvas>
+  <script src="vendor/avatar3d.js"></script>
+  <script src="vendor/live2dcubismcore.min.js"></script>
+  <script src="vendor/live2d-cubism.js"></script>
+  <script src="live2d.js"></script>
+  <script src="render3d.js"></script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; media-src 'self' blob: mediastream:; img-src 'self' blob: data: file:; connect-src ws: wss: 'self' file: blob: data:;" />
+  <title>影分身 · 摄像头</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; -webkit-app-region: drag; cursor: grab; }
+    .frame { position: absolute; inset: 6px; overflow: hidden; background: #111; box-shadow: 0 10px 30px rgba(0,0,0,.45), 0 0 0 3px #fff; }
+    .circle { border-radius: 50%; }
+    .rounded { border-radius: 22%; }
+    .source { border-radius: 10px; }
+    video, canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    /* 视频只当画面来源，显示用盖在上面的 #real 画布。不能把视频设成隐藏：Chromium 对看不见的视频每秒只回调一次 */
+    #out { display: none; }
+    .live #out { display: block; }
+    .live #real { visibility: hidden; }
+    .badge { position: absolute; left: 50%; bottom: 9%; transform: translateX(-50%); padding: 2px 8px; border-radius: 9px; background: rgba(0,0,0,.55); color: #fff; font: 600 10px -apple-system, sans-serif; white-space: nowrap; pointer-events: none; }
+    .badge.hidden { display: none; }
+    .hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #aaa; font: 12px -apple-system, sans-serif; text-align: center; padding: 20px; }
+  </style>
+</head>
+<body>
+  <div id="frame" class="frame circle"><video id="v" autoplay muted playsinline></video><canvas id="real"></canvas><canvas id="out"></canvas><div id="hint" class="hint">摄像头</div><div id="badge" class="badge hidden"></div></div>
+  <script src="mock.js"></script>
+  <script src="bubble.js"></script>
+</body>
+</html>

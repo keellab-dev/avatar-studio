@@ -1,0 +1,21 @@
+# 本地测试素材（含真人脸，不入库）
+.fixture/
+
+# 构建产物 / 依赖
+engine/.build/
+app/node_modules/
+app/dist/
+
+# 本机工具与开发配置
+.tools/
+.claude/
+
+# macOS
+.DS_Store
+
+# 本机 3D 形象：打包产物、MediaPipe wasm 和模型（npm run vendor 生成）
+app/renderer/vendor/
+
+# Python 缓存
+__pycache__/
+*.pyc

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>3D 形象调试</title>
+  <style>
+    body { margin: 0; background: #222; color: #ddd; font: 12px -apple-system, sans-serif; }
+    .row { display: flex; gap: 8px; padding: 8px; }
+    .cell { position: relative; width: 640px; }
+    video, canvas { width: 640px; height: 360px; display: block; background: #000; }
+    #overlay { position: absolute; inset: 0; pointer-events: none; }
+    #log { padding: 8px; white-space: pre; }
+  </style>
+</head>
+<body>
+  <div class="row">
+    <div class="cell"><video id="v" muted playsinline loop src=""></video><canvas id="overlay" width="640" height="360"></canvas></div>
+    <div class="cell"><canvas id="out"></canvas></div>
+  </div>
+  <div id="log">加载中…</div>
+  <script src="/vendor/avatar3d.js"></script>
+  <script>
+    // 调试：左边原始摄像头画面（不镜像），右边形象；两边动作应该在画面同一侧
+    const q = new URLSearchParams(location.search);
+    const v = document.getElementById('v'), log = document.getElementById('log');
+    v.src = q.get("src") || "/fixture/camera.mp4";
+    (async () => {
+      const t0 = performance.now();
+      const av = await Avatar3D.create({ canvas: document.getElementById('out'), vrm: q.get('vrm') || '/fixture/vrm/VRM1_Constraint_Twist_Sample.vrm', base: '/vendor/', background: q.get('bg') || '#cfd8e3' });
+      log.textContent = `就绪 ${Math.round(performance.now() - t0)}ms`;
+      window.av = av;
+      if (q.has('t')) v.currentTime = Number(q.get('t'));
+      let n = 0, cost = 0;
+      const tick = (now, meta) => {
+        const a = performance.now();
+        const seen = av.update(v, meta.mediaTime * 1000);
+        cost += performance.now() - a; n++;
+        if (n % 30 === 0) { log.textContent = `每帧 ${(cost / n).toFixed(1)}ms · 看到人 ${seen} · 头 ${JSON.stringify(av.face())}`; }
+        v.requestVideoFrameCallback(tick);
+      };
+      v.requestVideoFrameCallback(tick);
+      if (!q.has('pause')) v.play();
+      // 单步：window.step(秒) 跳到某时刻并处理几帧
+      window.step = async (sec) => {
+        v.pause(); v.currentTime = sec;
+        await new Promise((r) => v.addEventListener('seeked', r, { once: true }));
+        for (let i = 0; i < 15; i++) av.update(v, performance.now() + i);
+        return av.face();
+      };
+    })().catch((e) => { log.textContent = '出错：' + (e.stack || e.message || e); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: file: blob:; media-src 'self' file: blob:; connect-src 'self' http: https:;" />
+  <title>影分身 · 编辑</title>
+  <link rel="stylesheet" href="theme.css" />
+  <link rel="stylesheet" href="editor.css" />
+</head>
+<body>
+  <div class="editor">
+    <!-- 顶栏 -->
+    <header class="top drag">
+      <div class="top-left">
+        <button id="home" class="pill-btn"><svg class="ic"><use href="#i-back"/></svg>首页</button>
+        <div class="undo">
+          <button id="undo" class="icon-btn" title="撤销 ⌘Z"><svg class="ic"><use href="#i-undo"/></svg></button>
+          <button id="redo" class="icon-btn" title="重做 ⇧⌘Z"><svg class="ic"><use href="#i-redo"/></svg></button>
+        </div>
+        <div class="title-wrap">
+          <span class="rec-mark"></span>
+          <h1 id="title" title="点击改名"></h1>
+        </div>
+      </div>
+      <div class="top-right">
+        <button id="resetBtn" class="icon-btn" title="还原为默认剪辑（可撤销）"><svg class="ic"><use href="#i-refresh"/></svg></button>
+        <div class="pop-wrap">
+          <button id="agentBtn" class="pill-btn" title="让 AI 助手用命令行帮你剪这段视频"><svg class="ic"><use href="#i-terminal"/></svg>AI 剪辑</button>
+          <div id="agentPopover" class="popover hidden">
+            <h3>让 AI 助手用命令行帮你剪这段视频</h3>
+            <p>把提示词粘贴给 Claude Code、Codex、Kimi Code、Antigravity 等 AI 编程助手，它就会用影分身的命令行帮你剪片段、变速、加运镜、切布局、换壁纸并导出成片；编辑器开着时会实时热重载。</p>
+            <button id="agentCopyBtn" class="btn primary wide">复制 AI 剪辑提示词</button>
+          </div>
+        </div>
+        <div id="faceSeg" class="seg face-seg">
+          <button data-face="real"><svg class="ic"><use href="#i-user"/></svg>真人</button>
+          <button data-face="avatar"><svg class="ic"><use href="#i-sparkle"/></svg>IP 形象</button>
+        </div>
+        <button id="exportBtn" class="btn primary export-btn"><svg class="ic"><use href="#i-export"/></svg>导出</button>
+      </div>
+    </header>
+
+    <div class="main">
+      <!-- 舞台 -->
+      <div class="stage" id="stage">
+        <canvas id="cv"></canvas>
+        <div id="stageBadge" class="stage-badge hidden"><span class="spinner"></span><span id="stageBadgeText"></span></div>
+      </div>
+
+      <!-- 检查器 -->
+      <aside class="inspector">
+        <div class="panels">
+          <section class="panel" data-panel="canvas">
+            <h2>画布</h2>
+            <p class="desc">壁纸衬在画面背后，留白、圆角和阴影让录屏像发布会幻灯片一样有呼吸感。</p>
+            <div class="row-sw"><div><b>画面美化</b><span>关闭后不显示壁纸、留白、圆角与气泡</span></div><label class="switch"><input type="checkbox" id="beautifyOn" /><i></i></label></div>
+            <div class="field">
+              <div class="srow"><label>壁纸</label><button id="wpExpandBtn" class="link-btn">展开全部 20 张</button></div>
+              <div class="swatches wp-grid" id="swatches"></div>
+              <div class="swatches wp-grid custom-swatches" id="customSwatches"></div>
+            </div>
+            <div class="field"><label>比例</label>
+              <div class="seg full" id="aspectSeg">
+                <button data-aspect="source">跟随源</button><button data-aspect="16:9">16:9</button><button data-aspect="9:16">9:16</button><button data-aspect="3:4">3:4</button><button data-aspect="4:5">4:5</button><button data-aspect="1:1">1:1</button><button data-aspect="4:3">4:3</button>
+              </div>
+              <p class="hint">竖屏、方形会把画面摆进新画布，壁纸补满。</p>
+            </div>
+            <div class="field"><div class="srow"><label>留白</label><span class="val mono" id="padVal"></span></div>
+              <input type="range" id="padding" min="0" max="0.16" step="0.005" data-def="0.05" /></div>
+            <div class="field"><div class="srow"><label>圆角</label><span class="val mono" id="radVal"></span></div>
+              <input type="range" id="radius" min="0" max="48" step="1" data-def="18" /></div>
+            <div class="field"><div class="srow"><label>阴影</label><span class="val mono" id="shVal"></span></div>
+              <input type="range" id="shadow" min="0" max="1" step="0.05" data-def="0.5" /></div>
+            <div class="field">
+              <div class="srow"><label>画面裁剪</label><span class="val mono" id="cropVal">完整</span></div>
+              <div class="zoom-actions">
+                <button id="cropOpen" class="btn"><svg class="ic"><use href="#i-crop"/></svg>裁剪画面…</button>
+                <button id="cropReset" class="btn ghost hidden">恢复完整</button>
+              </div>
+              <p class="hint">裁掉浏览器地址栏或窗口黑边，对整条视频生效。</p>
+            </div>
+          </section>
+
+          <section class="panel" data-panel="camera">
+            <h2>摄像头</h2>
+            <p class="desc">讲解时露脸更有信任感。气泡可以在画面上直接拖动。</p>
+            <div class="row-sw"><div><b>显示气泡</b><span>纯操作演示可以关掉</span></div><label class="switch"><input type="checkbox" id="camVisible" /><i></i></label></div>
+            <div class="field"><label>形状</label>
+              <div class="seg full" id="shapeSeg"><button data-shape="circle">圆形</button><button data-shape="rounded">圆角方形</button><button data-shape="source">画面比例</button></div>
+            </div>
+            <div class="field"><div class="srow"><label>大小</label><span class="val mono" id="sizeVal"></span></div>
+              <input type="range" id="camSize" min="0.1" max="0.45" step="0.01" data-def="0.24" /></div>
+            <div class="field"><label>位置</label>
+              <div class="corners" id="corners">
+                <button data-c="tl" title="左上"></button><button data-c="tr" title="右上"></button>
+                <button data-c="bl" title="左下"></button><button data-c="br" title="右下"></button>
+              </div>
+            </div>
+            <div class="row-sw"><div><b>镜像</b><span>像照镜子一样，自己看着习惯</span></div><label class="switch"><input type="checkbox" id="camMirror" /><i></i></label></div>
+            <div class="row-sw"><div><b>自然美颜</b><span>原生质感，柔和磨皮提亮（真人画面生效）</span></div><label class="switch"><input type="checkbox" id="camBeauty" /><i></i></label></div>
+            <div class="row-sw"><div><b>描边</b><span>白色描边，在深色壁纸上更醒目</span></div><label class="switch"><input type="checkbox" id="camBorder" /><i></i></label></div>
+            <div class="row-sw"><div><b>按人脸取景</b><span>自动把脸放到气泡中间，真人和 IP 形象一样大</span></div><label class="switch"><input type="checkbox" id="camFace" /><i></i></label></div>
+            <div class="field">
+              <label>分段画面布局（250ms 淡化）</label>
+              <div class="seg full" id="layoutModeBtns">
+                <button data-lm="both">屏幕 + 我</button><button data-lm="screen">仅屏幕</button><button data-lm="cam">全屏出镜</button>
+              </div>
+              <p class="hint">先在时间轴上框选一段（或从播放头起 3 秒），切换该段布局；支持真人与 IP 形象。</p>
+              <div id="layoutSegList" class="seg-list"></div>
+            </div>
+          </section>
+
+          <section class="panel" data-panel="avatar">
+            <h2>IP 形象</h2>
+            <p class="desc">用摄像头里你的表情、口型和头部动作，驱动你的 IP 形象替你出镜。</p>
+            <div class="ba">
+              <figure><img id="baReal" alt="" /><figcaption>真人</figcaption></figure>
+              <svg class="ic ba-arrow"><use href="#i-chevron"/></svg>
+              <figure><img id="baAvatar" alt="" /><div id="baAvatarEmpty" class="ba-empty"><svg class="ic"><use href="#i-sparkle"/></svg></div><figcaption>IP 形象</figcaption></figure>
+            </div>
+            <div class="row-sw"><div><b>使用 IP 形象</b><span id="useSub">先生成形象画面</span></div><label class="switch"><input type="checkbox" id="useAvatar" /><i></i></label></div>
+            <div class="field"><label>形象引擎（100% 本机离线）</label>
+              <div class="seg full" id="avSrcSeg">
+                <button data-src="live2d">Live2D</button>
+                <button data-src="faceswap">本机换脸</button>
+                <button data-src="vrm">3D 全身</button>
+              </div>
+              <p class="hint" id="avSrcHint"></p></div>
+            <div class="field hidden" id="avLive2dRow"><label>Live2D 形象</label>
+              <div class="seg full" id="avLive2dStyle"><button data-st="studio" class="on">星野</button><button data-st="cyber">赛博</button><button data-st="warm">暖阳</button></div>
+              <div class="vrm-row" style="margin-top:8px"><span class="vrm-name" id="avLive2dName">使用内置 60fps 形象</span>
+                <button id="avLive2dPick" class="btn">导入模型…</button>
+                <button id="avLive2dClear" class="btn ghost hidden">恢复内置</button></div>
+              <p class="hint">支持导入任意 Live2D Cubism 4 模型（.model3.json）。</p></div>
+            <div class="field hidden" id="avFaceSwapRow">
+              <div class="vrm-row"><span class="vrm-name" id="avFaceSwapName">还没选目标人脸图片</span>
+                <button id="avFaceSwapPick" class="btn">选人脸图…</button></div>
+              <div id="avFsInstallBox" class="progress-card hidden" style="margin-top:8px">
+                <div class="pc-top"><span id="avFsMsg">首次使用需下载本机换脸组件（约 1.1 GB）</span><span id="avFsPct" class="mono"></span></div>
+                <div id="avFsBarWrap" class="bar hidden"><i id="avFsBar"></i></div>
+                <div style="display:flex;gap:8px;margin-top:6px">
+                  <button id="avFsInstallBtn" class="btn primary small">一键安装换脸组件</button>
+                  <button id="avFsInstallCancel" class="link-btn hidden">取消</button>
+                </div>
+              </div>
+              <p class="hint">基于 Deep-Live-Cam（InsightFace CoreML + XSeg 防遮挡 + GFPGAN 超清）本机换脸。</p></div>
+            <div class="field" id="avVrmRow"><label>3D 形象（内置 CC0 / 导入 .vrm）</label>
+              <div class="seg full" id="avVrmPreset"><button data-vp="girl" class="on">少女</button><button data-vp="boy">少年</button><button data-vp="cool">酷飒</button><button data-vp="cyber">科技</button></div>
+              <div class="vrm-row" style="margin-top:8px"><span class="vrm-name" id="avVrmName">内置 3D 形象（少女）</span>
+                <label class="vrm-bg" title="背景颜色"><input type="color" id="avVrmBg" value="#dfe6f0" /></label>
+                <button id="avVrmPick" class="btn">导入…</button>
+                <button id="avVrmClear" class="btn ghost hidden">内置</button></div></div>
+            <div id="avatarProgress" class="progress-card hidden">
+              <div class="pc-top"><span class="spinner"></span><span id="apMsg"></span><span id="apPct" class="mono"></span></div>
+              <div class="bar"><i id="apBar"></i></div>
+              <button id="apCancel" class="link-btn">取消</button>
+            </div>
+            <button id="genAvatar" class="btn primary wide"><svg class="ic"><use href="#i-sparkle"/></svg><span>生成 IP 形象</span></button>
+            <div id="avatarNote" class="note"></div>
+          </section>
+
+          <section class="panel" data-panel="cursor">
+            <h2>光标与点击</h2>
+            <div class="row-sw"><div><b>显示光标</b><span id="curShowSub">关闭后成片里不显示鼠标光标，运镜不受影响；点击波纹可在下方单独开关。</span></div><label class="switch"><input type="checkbox" id="curShow" /><i></i></label></div>
+            <div class="row-sw"><div><b>点击波纹</b><span>点击时荡开一圈涟漪，观众不会错过你的每一次操作。</span></div><label class="switch"><input type="checkbox" id="curRipple" /><i></i></label></div>
+            <div class="field" id="curSizeField"><div class="srow"><label>光标大小</label><span class="val mono" id="curSizeVal"></span></div>
+              <input type="range" id="curSize" min="0.6" max="3" step="0.1" data-def="1.3" />
+              <p class="hint">手机屏幕上看视频的人需要更大的光标。</p></div>
+            <div class="field" id="curSmoothField"><div class="srow"><label>平滑</label><span class="val mono" id="curSmoothVal"></span></div>
+              <input type="range" id="curSmooth" min="0" max="200" step="1" data-def="67" />
+              <p class="hint">光标移动的防抖窗口；太大会觉得光标慢半拍。</p></div>
+            <p class="note" id="curNote"></p>
+          </section>
+
+          <section class="panel" data-panel="zoom">
+            <h2>自动运镜</h2>
+            <div class="row-sw"><div><b>点击自动推近</b><span>录制时的每次点击都会生成一个推近镜头，观众的视线会跟着你的点击走。</span></div><label class="switch"><input type="checkbox" id="zAutoOn" /><i></i></label></div>
+            <div class="field"><div class="srow"><label>倍率</label><span class="val mono" id="zScaleVal"></span></div>
+              <input type="range" id="zScale" min="1.2" max="3" step="0.1" data-def="1.5" />
+              <p class="hint">推近的程度，1.6× 以内是大多数人看起来舒服的强度。单独调过倍率的镜头不跟着变。</p></div>
+            <div class="field"><div class="srow"><label>运镜速度</label><span class="val mono" id="zSpeedVal"></span></div>
+              <input type="range" id="zSpeed" min="0.5" max="2" step="0.05" data-def="1" />
+              <p class="hint">镜头推拉的快慢。慢一点更从容像纪录片，快一点更跟手像演示。</p></div>
+            <div class="field"><div class="srow"><label>运动模糊</label><span class="val mono" id="zBlurVal"></span></div>
+              <input type="range" id="zBlur" min="0" max="0.3" step="0.01" data-def="0.08" />
+              <p class="hint">镜头推拉和平移时按速度加动态模糊；太高会显得晕，10% 以内比较克制。只在导出的视频里生效。</p></div>
+            <div class="field"><label>强度</label>
+              <div class="seg full" id="zStrength"><button data-s="restrained">克制</button><button data-s="medium">适中</button><button data-s="aggressive">积极</button></div>
+              <p class="hint">克制镜头少而短，积极镜头多而长。切换会按录制时的点击重新生成自动镜头（⌘Z 可撤销），手动加的镜头保留。</p></div>
+            <div class="zoom-actions">
+              <button id="zAuto" class="btn"><svg class="ic"><use href="#i-refresh"/></svg>按点击重新生成</button>
+              <button id="zClear" class="btn ghost">全部清除</button>
+            </div>
+            <p class="note" id="zNote"></p>
+
+            <div id="zShot" class="zshot">
+              <h3>选中镜头</h3>
+              <div class="field"><div class="srow"><label>本段倍率</label><span class="val mono" id="zShotVal"></span></div>
+                <input type="range" id="zShotScale" min="1.2" max="3" step="0.1" data-def="1.5" />
+                <p class="hint" id="zShotHint"></p></div>
+              <div class="field"><label>镜头焦点</label>
+                <div class="seg full" id="zFocusSeg"><button data-focus="fixed">固定位置</button><button data-focus="follow">跟随光标</button></div>
+                <p class="hint" id="zFocusHint"></p></div>
+              <button id="zDelete" class="btn danger">删除这段运镜</button>
+            </div>
+          </section>
+
+          <section class="panel" data-panel="text">
+            <h2>文字稿与字幕</h2>
+            <p class="desc">把解说变成可剪的文字：点字跳转，选字按 ⌫ 剪掉；支持查找替换与烧录字幕。</p>
+            <div class="field">
+              <label>识别语言（100% 本机离线识别）</label>
+              <select id="tsLang" class="select-full">
+                <option value="zh-CN">简体中文 (zh-CN)</option>
+                <option value="zh-TW">繁體中文 (zh-TW)</option>
+                <option value="en-US">English (en-US)</option>
+                <option value="ja-JP">日本語 (ja-JP)</option>
+              </select>
+            </div>
+            <div id="tsEmpty" class="field">
+              <button id="tsGen" class="btn primary wide"><svg class="ic"><use href="#i-text"/></svg><span>生成文字稿</span></button>
+              <p class="hint" id="tsGenHint">使用 macOS 系统本机语音识别引擎，录音全程不离开电脑。</p>
+              <div id="tsProgress" class="progress-card hidden">
+                <div class="pc-top"><span class="spinner"></span><span id="tsMsg"></span><span id="tsPct" class="mono"></span></div>
+                <div class="bar"><i id="tsBar"></i></div>
+                <button id="tsCancel" class="link-btn">取消</button>
+              </div>
+              <p class="note bad" id="tsErr"></p>
+            </div>
+            <div id="tsTools" class="ts-tools">
+              <div class="drawer-card">
+                <button id="tsPauseToggle" class="drawer-head"><span>删停顿</span><span id="tsPauseBadge" class="mono muted"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+                <div id="tsPauseDrawer" class="drawer-body hidden">
+                  <div class="field"><div class="srow"><label>超过此长度算停顿</label><span class="val mono" id="tsPauseVal"></span></div>
+                    <input type="range" id="tsPause" min="0.4" max="3" step="0.1" data-def="1" /></div>
+                  <div class="field"><div class="srow"><label>保留气口</label><span class="val mono" id="tsBreathVal"></span></div>
+                    <input type="range" id="tsBreath" min="0.05" max="0.4" step="0.05" data-def="0.15" />
+                    <p class="hint">留一点气口，剪完听起来不会赶。</p></div>
+                  <label class="check" id="tsFillerWrap"><input type="checkbox" id="tsIncludeFillers" /><span id="tsFillerLabel">同时删口癖（0 处）</span></label>
+                  <p class="hint" id="tsPauseHint"></p>
+                  <button id="tsPauseGo" class="btn primary wide">删除这些停顿</button>
+                </div>
+              </div>
+              <div class="drawer-card" id="tsFixCard">
+                <button id="tsFixToggle" class="drawer-head"><span>查找替换纠错</span><span id="tsFixBadge" class="mono muted"></span><svg class="ic chev"><use href="#i-chevron"/></svg></button>
+                <div id="tsFixDrawer" class="drawer-body hidden">
+                  <p class="hint">只改文字，时间不变；烧录字幕和字幕文件都用改后的字。重新转录时会自动重放。</p>
+                  <div class="fix-bar">
+                    <input id="tsFixFrom" placeholder="听错的词" />
+                    <input id="tsFixTo" placeholder="改为" />
+                  </div>
+                  <div class="zoom-actions">
+                    <span id="tsFixCount" class="muted" style="font-size:11.5px;align-self:center"></span>
+                    <span class="grow"></span>
+                    <button id="tsFixUndo" class="btn small ghost hidden">撤回上次</button>
+                    <button id="tsFixGo" class="btn small primary">全部替换</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div id="tsSubWrap" class="field">
+              <div class="row-sw"><div><b>烧录字幕</b><span>把字幕直接画进成片，预览实时可见</span></div><label class="switch"><input type="checkbox" id="subBurn" /><i></i></label></div>
+              <div id="subOpts" class="hidden" style="margin-top:8px">
+                <div class="field"><label>位置</label>
+                  <div class="seg full" id="subPos"><button data-p="bottom">底部</button><button data-p="center">居中</button><button data-p="top">顶部</button></div></div>
+                <div class="field"><label>字号</label>
+                  <div class="seg full" id="subSize"><button data-s="small">小</button><button data-s="medium">中</button><button data-s="large">大</button></div></div>
+                <div class="row-sw"><div><b>字幕底色</b><span>让字幕在杂乱画面上也看得清</span></div><label class="switch"><input type="checkbox" id="subBg" /><i></i></label></div>
+              </div>
+            </div>
+            <div id="tsBody">
+              <div class="ts-bar"><span id="tsStat" class="muted"></span></div>
+              <div id="tsText" class="ts-text"></div>
+              <p class="hint" style="margin-top:6px">单击跳转 · 双击单字原地改 · 拖选多字原地弹浮条改字或按 ⌫ 剪掉</p>
+              <button id="tsRegen" class="link-btn">重新识别</button>
+            </div>
+            <!-- 跟随文字选区的悬浮操作条（类似 Notion/Descript，滚到最底下也能原地改字/删字） -->
+            <div id="tsFloatPop" class="ts-float-pop hidden">
+              <div id="tsActionBar" class="ts-float-row">
+                <button id="tsEditSel" class="tool" title="修改选中文字（也可直接按 Enter）"><span>改字</span></button>
+                <button id="tsRestoreSel" class="tool hidden"><span>恢复</span></button>
+                <button id="tsDelSel" class="tool danger"><svg class="ic"><use href="#i-trash"/></svg><span>删除</span></button>
+              </div>
+              <div id="tsEditBox" class="ts-edit-box hidden">
+                <input id="tsEditInput" type="text" placeholder="输入正确文字…" />
+                <button id="tsEditSave" class="btn small primary">确定</button>
+                <button id="tsEditCancel" class="btn small ghost">取消</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel" data-panel="speed">
+            <h2>变速</h2>
+            <p class="desc">在时间轴上框选一段，点「变速」就能快放或慢放。声音保持原来的音调。</p>
+            <button id="spAdd" class="btn wide"><svg class="ic"><use href="#i-speed"/></svg>给选区 / 播放头处加变速</button>
+            <div id="spShot" class="zshot hidden">
+              <h3>选中片段</h3>
+              <div class="field"><label>倍速</label>
+                <div class="seg full rates" id="spRates"><button data-r="0.5">0.5×</button><button data-r="0.75">0.75×</button><button data-r="1.25">1.25×</button><button data-r="1.5">1.5×</button><button data-r="2">2×</button><button data-r="3">3×</button><button data-r="4">4×</button></div>
+                <p class="hint" id="spShotHint"></p></div>
+              <button id="spDelete" class="btn danger">删除这段变速</button>
+            </div>
+            <h3 class="sub">加速空闲片段</h3>
+            <p class="hint">没说话、也没动鼠标的地方（比如等加载、等编译）自动快进，不用一刀刀剪。</p>
+            <div class="field"><div class="srow"><label>空闲</label><span class="val mono" id="spIdleMinVal"></span></div>
+              <input type="range" id="spIdleMin" min="1.5" max="10" step="0.5" data-def="3" /></div>
+            <div class="field"><label>快进到</label>
+              <div class="seg full" id="spIdleRate"><button data-r="2">2×</button><button data-r="3">3×</button><button data-r="4">4×</button></div></div>
+            <div class="zoom-actions">
+              <button id="spIdle" class="btn"><svg class="ic"><use href="#i-wand"/></svg>加速空闲片段</button>
+              <button id="spClear" class="btn ghost">全部清除</button>
+            </div>
+            <p class="note" id="spNote"></p>
+          </section>
+
+          <section class="panel" data-panel="mask">
+            <h2>打码</h2>
+            <p class="desc">盖住密钥、邮箱、手机号、聊天记录等不想公开的内容，跟随运镜一起推近。</p>
+            <button id="mkAdd" class="btn wide"><svg class="ic"><use href="#i-mosaic"/></svg>加一块打码</button>
+            <div id="mkShot" class="zshot hidden">
+              <h3>选中的打码</h3>
+              <div class="field"><label>样式</label>
+                <div class="seg full" id="mkKind"><button data-k="solid">实色块</button><button data-k="mosaic">马赛克</button><button data-k="blur">模糊</button></div>
+                <p class="hint">密钥/邮箱请直接用实色块——马赛克有可能被反解。</p></div>
+              <div class="field"><label>形状</label>
+                <div class="seg full" id="mkShape"><button data-sh="rect">矩形</button><button data-sh="ellipse">椭圆</button></div></div>
+              <div class="field" id="mkStrRow"><div class="srow"><label>强度</label><span class="val mono" id="mkStrVal"></span></div>
+                <input type="range" id="mkStrength" min="0.008" max="0.08" step="0.002" data-def="0.025" /></div>
+              <div class="field hidden" id="mkColorRow"><div class="srow"><label>颜色</label>
+                <input type="color" id="mkColor" value="#1c1c1e" /></div></div>
+              <div class="field"><label>出现时间</label>
+                <p class="hint" id="mkHint"></p>
+                <button id="mkAll" class="btn">整段视频都打码</button></div>
+              <button id="mkDelete" class="btn danger">删除这块打码</button>
+            </div>
+            <p class="note" id="mkNote"></p>
+          </section>
+
+          <section class="panel" data-panel="audio">
+            <h2>声音</h2>
+            <p class="desc">分别调麦克风讲解和电脑声音的音量，支持分段静音与增益。</p>
+            <div class="row-sw"><div><b>麦克风降噪</b><span id="dnHint"></span></div><label class="switch"><input type="checkbox" id="dnOn" /><i></i></label></div>
+            <div class="field"><label>降噪强度</label>
+              <div class="seg full" id="dnLevel"><button data-v="0.35">轻</button><button data-v="0.6">中</button><button data-v="0.85">强</button></div>
+              <p class="hint">越强底噪越干净，人声也越容易发闷；一般用「中」。</p></div>
+            <div id="dnProgress" class="progress-card hidden">
+              <div class="pc-top"><span class="spinner"></span><span>正在降噪</span><span id="dnPct" class="mono"></span></div>
+              <div class="bar"><i id="dnBar"></i></div>
+            </div>
+            <div class="field"><div class="srow"><label>麦克风</label><span class="val mono" id="micVal"></span></div>
+              <input type="range" id="micVol" min="0" max="1.5" step="0.01" data-def="1" />
+              <p class="hint">超过 100% 可能会爆音。</p></div>
+            <div class="field"><div class="srow"><label>系统声音</label><span class="val mono" id="sysVal"></span></div>
+              <input type="range" id="sysVol" min="0" max="1.5" step="0.01" data-def="1" />
+              <p class="hint">拉到 0 就只保留人声。</p></div>
+            <div class="field">
+              <label>分段音量（针对时间轴选区）</label>
+              <div class="zoom-actions">
+                <button id="auMuteMic" class="btn small">静音麦克风</button>
+                <button id="auMuteSys" class="btn small">静音系统声</button>
+              </div>
+              <div id="audioSegList" class="seg-list"></div>
+            </div>
+          </section>
+        </div>
+        <nav class="rail" id="rail">
+          <button data-panel="canvas" title="画布与壁纸"><svg class="ic"><use href="#i-image"/></svg><span>画面</span></button>
+          <button data-panel="camera" title="摄像头与布局"><svg class="ic"><use href="#i-camera"/></svg><span>人像</span></button>
+          <button data-panel="avatar" title="IP 形象" class="rail-avatar"><svg class="ic"><use href="#i-sparkle"/></svg><span>IP 形象</span></button>
+          <button data-panel="zoom" title="自动运镜"><svg class="ic"><use href="#i-focus"/></svg><span>运镜</span></button>
+          <button data-panel="cursor" title="光标与点击"><svg class="ic"><use href="#i-cursor"/></svg><span>光标</span></button>
+          <button data-panel="mask" title="打码遮挡"><svg class="ic"><use href="#i-mosaic"/></svg><span>打码</span></button>
+          <button data-panel="audio" title="声音与降噪"><svg class="ic"><use href="#i-sound"/></svg><span>声音</span></button>
+          <button data-panel="text" title="文字稿与字幕"><svg class="ic"><use href="#i-text"/></svg><span>文字稿</span></button>
+        </nav>
+      </aside>
+    </div>
+
+    <!-- 时间轴 -->
+    <footer class="timeline">
+      <div class="tl-bar">
+        <button id="play" class="play"><svg class="ic"><use href="#i-play"/></svg></button>
+        <span class="mono tl-time"><b id="tNow">0:00.0</b> / <span id="tTotal">0:00.0</span></span>
+        <span class="tl-hint" id="tlHint">在胶片上拖动可选取片段</span>
+        <span class="grow"></span>
+        <button id="delSel" class="tool danger" disabled><svg class="ic"><use href="#i-trash"/></svg>删除选区</button>
+        <button id="split" class="tool"><svg class="ic"><use href="#i-scissors"/></svg>分割</button>
+        <button id="addZoom" class="tool" title="在播放头处加一段运镜"><svg class="ic"><use href="#i-focus"/></svg>加运镜</button>
+        <button id="delZoom" class="tool danger hidden" title="删除选中的运镜（⌫）"><svg class="ic"><use href="#i-trash"/></svg>删此镜</button>
+        <button id="addSpeed" class="tool" title="给选区（没有选区时从播放头起 3 秒）加变速"><svg class="ic"><use href="#i-speed"/></svg>变速</button>
+        <button id="addMask" class="tool" title="给选区（没有选区时从播放头起 3 秒）加一块打码"><svg class="ic"><use href="#i-mosaic"/></svg>打码</button>
+        <span class="sep"></span>
+        <button id="zoomOut" class="icon-btn" title="缩小"><svg class="ic"><use href="#i-zoomout"/></svg></button>
+        <button id="zoomIn" class="icon-btn" title="放大"><svg class="ic"><use href="#i-zoomin"/></svg></button>
+      </div>
+      <div class="tl-scroll" id="tlScroll">
+        <div class="tl-inner" id="tlInner">
+          <canvas id="ruler" class="ruler"></canvas>
+          <canvas id="film" class="film"></canvas>
+          <canvas id="wave" class="wave"></canvas>
+          <div id="avTrack" class="av-track hidden"><span>IP 形象</span></div>
+          <div id="zoomTrack" class="zoom-track"></div>
+          <div id="speedTrack" class="range-track speed-track"></div>
+          <div id="maskTrack" class="range-track mask-track"></div>
+          <div id="selBar" class="sel-bar hidden">
+            <button data-sb="del" class="danger" title="删除选区">删除</button>
+            <span class="ssep"></span>
+            <button data-sb="sp2" title="选区 2 倍速">2×</button>
+            <button data-sb="sp3" title="选区 3 倍速">3×</button>
+            <span class="ssep"></span>
+            <button data-sb="screen" title="这段仅显示屏幕">仅屏幕</button>
+            <button data-sb="cam" title="这段全屏出镜">全屏出镜</button>
+            <span class="ssep"></span>
+            <button data-sb="muteMic" title="这段静音麦克风">静音麦</button>
+            <button data-sb="muteSys" title="这段静音系统声">静音系统</button>
+            <span class="ssep"></span>
+            <button data-sb="mask" title="给选区加打码">打码</button>
+          </div>
+          <div id="zoomBar" class="zoom-bar hidden">
+            <button data-zb="follow" title="跟随光标 / 固定位置"><svg class="ic"><use href="#i-cursor"/></svg></button>
+            <button data-zb="minus" title="减小倍率">−</button>
+            <span class="mono" id="zbVal"></span>
+            <button data-zb="plus" title="增大倍率">＋</button>
+            <button data-zb="del" title="删除这段运镜"><svg class="ic"><use href="#i-trash"/></svg></button>
+          </div>
+          <div id="sel" class="sel hidden"></div>
+          <div id="head" class="head"></div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <video id="vScreen" class="hidden" muted playsinline preload="auto"></video>
+  <video id="vCam" class="hidden" muted playsinline preload="auto"></video>
+  <video id="vAvatar" class="hidden" muted playsinline preload="auto"></video>
+  <audio id="aMic" preload="auto"></audio>
+  <audio id="aSys" preload="auto"></audio>
+
+  <div id="exportPanel" class="modal hidden"><div class="dialog ex-dialog" role="dialog" aria-labelledby="epTitle">
+    <div class="ep-head"><h2 id="epTitle">导出</h2><span class="grow"></span><span class="mono ep-src" id="epSrc"></span>
+      <button id="epClose" class="icon-btn" title="关闭 Esc"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div id="epPhasePick" class="ep-phase">
+    <div class="ep-presets" id="epPresets">
+      <button data-preset="bilibili"><svg class="ic"><use href="#i-display"/></svg><b>发 B 站</b><span>横屏 · 分辨率可选</span></button>
+      <button data-preset="xhs"><svg class="ic"><use href="#i-phone"/></svg><b>发小红书</b><span>竖屏 9:16 · 1080×1920</span></button>
+      <button data-preset="wechat"><svg class="ic"><use href="#i-chat"/></svg><b>发微信</b><span>720p · 1280×720</span></button>
+      <button data-preset="gif"><svg class="ic"><use href="#i-film"/></svg><b>GIF 片段</b><span>选区 ≤15 秒 · 15fps</span></button>
+    </div>
+    <div class="ep-field"><label>比例</label><div class="seg full" id="epAspect"></div></div>
+    <div class="ep-field" id="epResRow"><div class="ep-lab"><label>分辨率</label><span class="mono ep-out" id="epOut"></span></div><div class="seg full" id="epRes"></div></div>
+    <div class="ep-field"><div class="ep-lab"><label>格式</label><span class="mono ep-out" id="epOutGif"></span></div>
+      <div class="seg full" id="epFormat"><button data-format="mp4">MP4</button><button data-format="gif">GIF</button><button data-format="prores">ProRes</button></div>
+      <p class="hint" id="epFormatHint"></p></div>
+    <div class="row-sw ep-srt" id="epSrtRow">
+      <div><b>同时导出字幕文件</b><span>与视频同名；时间已对齐成片，被剪掉的字不会出现</span></div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div class="seg" id="epSubFmt"><button data-sf="srt" class="on">SRT</button><button data-sf="vtt">VTT</button></div>
+        <label class="switch"><input type="checkbox" id="epSrt" /><i></i></label>
+      </div>
+    </div>
+    <div id="epSplitRow" class="ep-field">
+      <label>另存分轨素材（与成片对齐、带同一条声音）</label>
+      <div class="split-checks">
+        <label class="check"><input type="checkbox" id="epSplitScreen" /><span>干净屏幕轨（含光标，原始分辨率）</span></label>
+        <label class="check" id="epSplitCamWrap"><input type="checkbox" id="epSplitCam" /><span>完整摄像头 / 形象轨（不裁成气泡）</span></label>
+      </div>
+    </div>
+    <div id="epAdvWrap">
+      <button class="ep-adv-toggle" id="epAdvToggle"><svg class="ic"><use href="#i-chevron"/></svg>高级</button>
+      <div class="ep-adv hidden" id="epAdv">
+        <div class="ep-row"><label>帧率</label><div class="seg" id="epFps"><button data-fps="0">同源</button><button data-fps="60">60</button><button data-fps="50">50</button><button data-fps="30">30</button><button data-fps="25">25</button><button data-fps="24">24</button></div></div>
+        <div class="ep-row" id="epQualityRow"><label>质量</label><div class="seg" id="epQuality"><button data-q="high">高画质</button><button data-q="standard">标准</button><button data-q="small">小体积</button></div></div>
+        <div class="ep-row row-sw" id="epHevcRow"><div><b>HEVC 编码</b><span>体积约小一半，但微信和老设备可能打不开</span></div>
+          <label class="switch"><input type="checkbox" id="epHevc" /><i></i></label></div>
+      </div>
+    </div>
+    <button id="epGo" class="btn primary ep-go">导出视频</button>
+    </div>
+    <div id="epPhaseWorking" class="ep-phase hidden">
+      <div class="ep-work-card">
+        <div class="pc-top"><span class="spinner"></span><b id="exStageText">正在逐帧渲染…</b><span class="grow"></span><span id="exPct" class="mono">0%</span></div>
+        <div class="bar" style="margin:12px 0 8px"><i id="exBar"></i></div>
+        <div class="srow"><span id="exText" class="muted">合成画面并编码，保留原音轨。</span><span id="exEta" class="mono muted"></span></div>
+      </div>
+    </div>
+    <div id="epPhaseDone" class="ep-phase hidden">
+      <div class="ep-done-card">
+        <div class="ep-done-ic"><svg class="ic"><use href="#i-check"/></svg></div>
+        <h3 id="exTitle">导出完成</h3>
+        <p id="exDonePath" class="mono muted"></p>
+        <div class="foot" style="justify-content:center;margin-top:16px">
+          <button id="exClose" class="btn">完成</button>
+          <button id="exReveal" class="btn primary">在访达中显示</button>
+        </div>
+      </div>
+    </div>
+  </div></div>
+  <div id="cropModal" class="modal hidden"><div class="dialog crop-dialog" role="dialog">
+    <div class="ep-head"><h2>裁剪画面</h2><span class="grow"></span><span class="mono ep-src" id="cropDim"></span>
+      <button id="cropClose" class="icon-btn" title="关闭 Esc"><svg class="ic"><use href="#i-x"/></svg></button></div>
+    <div class="crop-stage"><canvas id="cropCv"></canvas></div>
+    <div class="crop-scrub"><span class="muted" style="font-size:11.5px">预览时刻</span><input type="range" id="cropTime" min="0" max="1" step="0.05" value="0" /><span id="cropTimeVal" class="mono muted" style="font-size:11.5px;min-width:44px;text-align:right">0:00.0</span></div>
+    <div class="crop-controls">
+      <div class="seg" id="cropRatio">
+        <button data-r="free" class="on">自由</button><button data-r="16:9">16:9</button><button data-r="9:16">9:16</button><button data-r="4:3">4:3</button><button data-r="1:1">1:1</button>
+      </div>
+      <label class="check"><input type="checkbox" id="cropSetAspect" /><span>同时设为画布比例</span></label>
+    </div>
+    <div id="cropZoomWarn" class="crop-warn hidden">
+      <span id="cropZoomWarnText"></span>
+      <label class="check"><input type="checkbox" id="cropRegenZoom" /><span>按裁剪后重新生成运镜</span></label>
+    </div>
+    <div class="foot">
+      <button id="cropFullBtn" class="btn ghost">恢复完整画面</button>
+      <span class="grow"></span>
+      <button id="cropCancelBtn" class="btn">取消</button>
+      <button id="cropApplyBtn" class="btn primary">应用裁剪</button>
+    </div>
+  </div></div>
+  <div id="toast" class="toast hidden"></div>
+  <script src="icons.js"></script>
+  <script src="mock.js"></script>
+  <script src="layout.js"></script>
+  <script src="motion.js"></script>
+  <script src="editor.js"></script>
+</body>
+</html>

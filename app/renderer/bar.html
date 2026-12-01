@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';" />
+  <title>影分身 · 录制中</title>
+  <link rel="stylesheet" href="theme.css" />
+  <style>
+    html, body { background: transparent; }
+    .pill {
+      position: absolute; inset: 4px; border-radius: 22px; display: flex; align-items: center; gap: 10px; padding: 0 6px 0 14px;
+      background: rgba(22,22,28,.88); backdrop-filter: blur(24px) saturate(1.4); -webkit-app-region: drag;
+      box-shadow: 0 8px 28px rgba(0,0,0,.45), inset 0 0 0 .5px rgba(255,255,255,.14);
+    }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--rec); box-shadow: 0 0 0 0 rgba(255,77,87,.6); animation: pulse 1.6s infinite; }
+    .dot.wait { background: var(--warn); animation: none; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,77,87,.55); } 70% { box-shadow: 0 0 0 9px rgba(255,77,87,0); } 100% { box-shadow: 0 0 0 0 rgba(255,77,87,0); } }
+    .time { font-size: 15px; font-weight: 650; min-width: 54px; }
+    .meter { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,.12); overflow: hidden; }
+    .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #3ccf7f, #9be15d, #f2a93b); transition: width .08s; }
+    .count { flex: 1; font-weight: 600; color: var(--text-2); }
+    .count b { color: #fff; font-size: 17px; margin-right: 6px; }
+    .stop { height: 34px; padding: 0 12px 0 10px; border-radius: 17px; background: var(--rec); color: #fff; font-weight: 650; display: flex; align-items: center; gap: 6px; }
+    .stop:hover { filter: brightness(1.1); }
+    .stop .ic { width: 14px; height: 14px; }
+    .x { width: 30px; height: 30px; border-radius: 15px; color: var(--text-3); display: flex; align-items: center; justify-content: center; }
+    .x:hover { background: rgba(255,255,255,.1); color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="pill">
+    <span id="dot" class="dot wait"></span>
+    <span id="count" class="count"><b id="countNum">3</b>准备开始…</span>
+    <span id="time" class="time mono hidden">0:00</span>
+    <span id="meter" class="meter hidden"><i id="level"></i></span>
+    <button id="pause" class="x hidden" title="暂停 / 继续录制"></button>
+    <button id="cancel" class="x" title="放弃这次录制"></button>
+    <button id="stop" class="stop" title="结束录制（⌥⌘R）"></button>
+  </div>
+  <script src="icons.js"></script>
+  <script src="bar.js"></script>
+</body>
+</html>

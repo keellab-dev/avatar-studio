@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';" />
+  <title>影分身 · 提词器</title>
+  <link rel="stylesheet" href="theme.css" />
+  <style>
+    html, body { background: transparent; height: 100%; overflow: hidden; }
+    .card { position: absolute; inset: 6px; border-radius: 18px; background: rgba(14,14,18,.86); backdrop-filter: blur(24px) saturate(1.3);
+      box-shadow: 0 10px 34px rgba(0,0,0,.5), inset 0 0 0 .5px rgba(255,255,255,.14); display: flex; flex-direction: column; overflow: hidden; }
+    .head { height: 34px; flex-shrink: 0; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 14px; -webkit-app-region: drag; color: var(--text-3); font-size: 12px; }
+    .head .grow { flex: 1; }
+    .head button { -webkit-app-region: no-drag; height: 24px; min-width: 26px; padding: 0 6px; border-radius: 6px; color: var(--text-2); font-weight: 650; font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 4px; }
+    .head button:hover { background: rgba(255,255,255,.1); color: #fff; }
+    .head button .ic { width: 14px; height: 14px; }
+    .head .val { min-width: 34px; text-align: center; color: var(--text-2); }
+    .head .sep { width: 1px; height: 14px; background: rgba(255,255,255,.14); margin: 0 4px; }
+    .view { position: relative; flex: 1; overflow: hidden; cursor: pointer;
+      -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 22%, #000 70%, transparent 100%); }
+    .text { position: absolute; left: 0; right: 0; top: 0; padding: 0 28px; color: #fff; font-weight: 600; line-height: 1.55; white-space: pre-wrap; word-break: break-word; will-change: transform; }
+    .line { position: absolute; left: 10px; right: 10px; height: 0; border-top: 1px dashed rgba(255,255,255,.16); pointer-events: none; }
+    .state { position: absolute; right: 14px; bottom: 10px; font-size: 11px; color: var(--text-3); pointer-events: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="head">
+      <span>提词器 · ⌃1下页 ⌃2上页 ⌃3收起</span><span class="grow"></span>
+      <button id="toggle" title="暂停 / 继续（空格）"></button>
+      <span class="sep"></span>
+      <button id="slower" title="慢一点（↓）">−</button><span class="val mono" id="speed"></span><button id="faster" title="快一点（↑）">＋</button>
+      <span class="sep"></span>
+      <button id="smaller" title="字小一点">A−</button><button id="bigger" title="字大一点">A＋</button>
+      <span class="sep"></span>
+      <button id="restart" title="回到开头"></button>
+      <button id="close" title="关掉提词器（不影响录制）"></button>
+    </div>
+    <div class="view" id="view"><div class="text" id="text" contenteditable="false" spellcheck="false"></div><div class="line" id="line"></div><div class="state" id="state"></div></div>
+  </div>
+  <script src="icons.js"></script>
+  <script src="mock.js"></script>
+  <script src="prompter.js"></script>
+</body>
+</html>

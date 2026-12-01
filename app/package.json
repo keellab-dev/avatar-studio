@@ -1,0 +1,78 @@
+{
+  "name": "avatar-studio",
+  "productName": "影分身",
+  "version": "2.2.0",
+  "description": "影分身 Avatar Studio：录屏剪辑，摄像头一键换成 IP 形象",
+  "main": "main.js",
+  "license": "MIT",
+  "author": "Keel Lab",
+  "homepage": "https://github.com/keellab-dev/avatar-studio",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/keellab-dev/avatar-studio.git"
+  },
+  "private": true,
+  "scripts": {
+    "engine": "cd ../engine && swift build -c release",
+    "vendor": "node build/vendor.js",
+    "start": "npm run vendor && electron .",
+    "dist": "npm run engine && npm run vendor && electron-builder --mac dir --arm64 && bash build/sign.sh"
+  },
+  "build": {
+    "appId": "dev.keellab.avatarstudio",
+    "productName": "影分身",
+    "files": [
+      "main.js",
+      "preload.js",
+      "cli.js",
+      "lib/**/*",
+      "renderer/**/*",
+      "!renderer/vendor/*.map",
+      "!renderer/avatar3d/**",
+      "!renderer/live2d-cubism/**"
+    ],
+    "asarUnpack": [
+      "cli.js"
+    ],
+    "extraResources": [
+      {
+        "from": "../engine/.build/release/avatar-engine",
+        "to": "avatar-engine"
+      },
+      {
+        "from": "../engine/faceswap",
+        "to": "faceswap"
+      }
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "mac": {
+      "category": "public.app-category.video",
+      "icon": "build/icon.png",
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "target": [
+        "dir"
+      ],
+      "extendInfo": {
+        "NSCameraUsageDescription": "录制摄像头画面，用于画中画气泡和 IP 形象驱动。",
+        "NSMicrophoneUsageDescription": "录制你的讲解声音。",
+        "NSScreenCaptureUsageDescription": "录制屏幕内容。",
+        "NSSpeechRecognitionUsageDescription": "在本机将讲解音轨转成文字稿与字幕，录音不会上传。"
+      }
+    }
+  },
+  "devDependencies": {
+    "@mediapipe/tasks-vision": "1.2.3",
+    "@pixiv/three-vrm": "3.6.0",
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0",
+    "esbuild": "0.28.2",
+    "kalidokit": "1.1.5",
+    "pixi-live2d-display": "^0.4.0",
+    "pixi.js": "^6.5.10",
+    "three": "0.187.0"
+  }
+}

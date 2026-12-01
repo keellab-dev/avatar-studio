@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: file: http: https:; media-src 'self' blob: mediastream:; connect-src 'self' http: https:;" />
+  <title>影分身</title>
+  <link rel="stylesheet" href="theme.css" />
+  <link rel="stylesheet" href="home.css" />
+</head>
+<body>
+  <div class="home">
+    <div class="drag titlebar"></div>
+
+    <div class="launcher">
+      <header class="brand">
+        <div class="logo"><span class="logo-dot"></span></div>
+        <div class="brand-text">
+          <div class="brand-name">影分身 <span>Avatar Studio</span></div>
+          <div class="brand-sub">按一下录制，得到一条剪好的视频</div>
+        </div>
+        <button id="libraryBtn" class="lib-pill hidden" title="查看全部录制"><svg class="ic"><use href="#i-film"/></svg><span id="libCount">0</span></button>
+        <span class="ver mono">v2.2</span>
+      </header>
+
+      <div id="permBanner" class="perm hidden"></div>
+
+      <!-- 主预览取景框 -->
+      <div class="preview" id="preview">
+        <img id="previewImg" alt="" />
+        <video id="previewVideo" class="hidden" autoplay muted playsinline></video>
+        <div id="previewEmpty" class="preview-empty"></div>
+        <span id="previewTag" class="chip tl"></span>
+        <span id="previewStatus" class="chip tr ok"><i></i>就绪</span>
+        <div id="regionBox" class="region-box hidden"></div>
+        <div id="camPreview" class="cam-preview hidden"><video id="camVideo" autoplay muted playsinline></video></div>
+      </div>
+
+      <!-- 紧贴取景框下方的来源选择行 -->
+      <div class="source-bar">
+        <div class="win-pop-wrap">
+          <button id="pickWinBtn" class="src-pill"><svg class="ic"><use href="#i-window"/></svg><span id="pickWinLabel">选取窗口</span></button>
+          <div id="windowPopover" class="win-popover hidden">
+            <div class="win-pop-arrow"></div>
+            <div id="windowList" class="window-list"></div>
+          </div>
+        </div>
+        <span id="sourceTitle" class="source-title">整个屏幕</span>
+        <div class="seg mode-seg" id="modes">
+          <button data-mode="display" title="全屏幕">全屏</button>
+          <button data-mode="window" title="单个窗口">窗口</button>
+          <button data-mode="region" title="固定区域">区域</button>
+        </div>
+      </div>
+
+      <div class="sub-bar" id="subBar">
+        <div id="displayPick" class="row-inline"></div>
+        <label id="menubarWrap" class="check"><input type="checkbox" id="menubar" /><span>包含菜单栏</span></label>
+        <button id="pickRegion" class="btn small hidden"><svg class="ic"><use href="#i-region"/></svg>重新框选</button>
+      </div>
+
+      <!-- 极简平铺开关列表（无多余嵌套灰框，一屏放得下） -->
+      <div class="controls-scroll">
+        <div class="flat-list">
+          <div class="row">
+            <span class="row-ic"><svg class="ic"><use href="#i-speaker"/></svg></span>
+            <div class="row-text"><b>系统声音</b></div>
+            <label class="switch"><input type="checkbox" id="systemAudio" /><i></i></label>
+          </div>
+
+          <div class="row">
+            <span class="row-ic"><svg class="ic"><use href="#i-mic"/></svg></span>
+            <div class="row-text"><b>麦克风</b></div>
+            <select id="micSel" class="inline-sel"></select>
+            <label class="switch"><input type="checkbox" id="mic" /><i></i></label>
+          </div>
+
+          <div class="row">
+            <span class="row-ic"><svg class="ic"><use href="#i-camera"/></svg></span>
+            <div class="row-text"><b>摄像头</b></div>
+            <select id="camSel" class="inline-sel"></select>
+            <label class="switch"><input type="checkbox" id="camera" /><i></i></label>
+          </div>
+          <div class="sub-row" id="camOptsRow">
+            <div class="seg" id="shapeSeg"><button data-shape="circle">圆形</button><button data-shape="rounded">圆角方形</button><button data-shape="source">画面比例</button></div>
+            <label class="mini-check"><input type="checkbox" id="camBeauty" /><span>自然美颜</span></label>
+          </div>
+
+          <div class="row ip-row" id="ipRow">
+            <span class="row-ic accent"><svg class="ic"><use href="#i-sparkle"/></svg></span>
+            <div class="row-text"><b>IP 形象</b><span id="liveSub">Live2D / 本机换脸 / 3D 全身</span></div>
+            <label class="switch"><input type="checkbox" id="liveAvatar" /><i></i></label>
+          </div>
+          <div class="sub-row ip-sub hidden" id="liveSrcRow">
+            <div class="seg full" id="liveSrcSeg">
+              <button data-src="live2d">Live2D</button>
+              <button data-src="faceswap">本机换脸</button>
+              <button data-src="vrm">3D 全身</button>
+            </div>
+            <div class="ip-pick hidden" id="vrmRow">
+              <span class="vrm-name hidden" id="vrmName"></span>
+              <div class="seg" id="vrmPresetSeg"><button data-vp="girl" class="on">少女</button><button data-vp="boy">少年</button><button data-vp="cool">酷飒</button><button data-vp="cyber">科技</button></div>
+              <label class="vrm-bg" title="背景颜色"><input type="color" id="vrmBg" value="#dfe6f0" /></label>
+              <button id="vrmPick" class="btn small">导入…</button>
+              <button id="vrmClear" class="btn small ghost hidden">内置</button>
+            </div>
+            <div class="ip-pick hidden" id="faceSwapRow">
+              <span class="vrm-name" id="faceSwapName">选一张目标人脸图（Deep-Live-Cam）</span>
+              <label class="mini-check" title="高速 CoreML 防手托下巴穿帮（仅 +2ms 几乎无损帧率）"><input type="checkbox" id="faceSwapOcc" checked /><span>防穿帮</span></label>
+              <button id="faceSwapPick" class="btn small">选人脸图…</button>
+            </div>
+            <div class="fs-install hidden" id="fsInstallCard">
+              <div class="fs-inst-top">
+                <span id="fsInstallText">首次使用需下载本机换脸组件（约 1.1 GB，一次安装永久离线）</span>
+                <button id="fsInstallBtn" class="btn small primary">一键安装</button>
+                <button id="fsInstallCancel" class="btn small ghost hidden">取消</button>
+              </div>
+              <div class="fs-inst-bar hidden" id="fsInstallBarWrap"><i id="fsInstallBar"></i></div>
+            </div>
+            <div class="ip-pick hidden" id="live2dRow">
+              <span class="vrm-name" id="live2dName">内置 60fps 形象</span>
+              <div class="seg" id="live2dStyleSeg"><button data-st="studio" class="on">星野</button><button data-st="cyber">赛博</button><button data-st="warm">暖阳</button></div>
+              <button id="live2dPick" class="btn small" title="导入自定义 Live2D Cubism 4 模型（.model3.json）">导入…</button>
+              <button id="live2dClear" class="btn small ghost hidden" title="恢复内置形象">内置</button>
+            </div>
+          </div>
+
+          <div class="row">
+            <span class="row-ic"><svg class="ic"><use href="#i-prompter"/></svg></span>
+            <div class="row-text"><b>提词器</b><span id="prompterPreview">屏幕上看得见，录像里没有</span></div>
+            <button id="prompterEdit" class="btn small ghost hidden">改稿</button>
+            <label class="switch"><input type="checkbox" id="prompterOn" /><i></i></label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="start-wrap">
+      <button id="startBtn" class="start"><span class="rec-dot"></span><span>开始录制</span><span class="kbd mono">⌥⌘R</span></button>
+      <div class="foot-note">录制后自动运镜剪辑，进入编辑器可微调 · 100% 本地处理</div>
+    </footer>
+  </div>
+
+  <!-- 录制库弹窗（点顶栏录制库图标打开） -->
+  <div id="libraryModal" class="modal hidden"><div class="dialog lib-dialog">
+    <div class="lib-head">
+      <h2>全部录制</h2><span class="grow"></span>
+      <button id="openFolder" class="btn small ghost">在访达中打开</button>
+      <button id="libClose" class="icon-btn"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="recent" id="recent"></div>
+  </div></div>
+
+  <div id="confirm" class="modal hidden"><div class="dialog"><h2 id="cfTitle"></h2><p id="cfText"></p>
+    <div class="foot"><button id="cfNo" class="btn">取消</button><button id="cfYes" class="btn primary"></button></div></div></div>
+  <div id="prompterModal" class="modal hidden"><div class="dialog prompter-dialog">
+    <h2>提词稿</h2>
+    <p>录制时在屏幕上方自动滚动；滚动速度和字号可以在提词器上随时调。空一行会多留一点停顿。</p>
+    <textarea id="prompterText" spellcheck="false" placeholder="把要讲的内容贴在这里…"></textarea>
+    <div class="foot"><span id="prompterCount" class="muted mono"></span><span class="grow"></span><button id="prompterCancel" class="btn">取消</button><button id="prompterSave" class="btn primary">保存</button></div>
+  </div></div>
+  <div id="toast" class="toast hidden"></div>
+  <script src="icons.js"></script>
+  <script src="mock.js"></script>
+  <script src="home.js"></script>
+</body>
+</html>

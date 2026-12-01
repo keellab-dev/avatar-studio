@@ -15,6 +15,10 @@
 
 [English](./README.md) | **简体中文**
 
+<br />
+
+<img src="./assets/hero-preview.png" alt="影分身 Avatar Studio — 自动运镜、隐形提词器与本机实时虚拟形象" width="100%" />
+
 </div>
 
 ---

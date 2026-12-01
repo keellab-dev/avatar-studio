@@ -13,6 +13,10 @@
 
 **English** | [简体中文](./README_CN.md)
 
+<br />
+
+<img src="./assets/hero-preview.png" alt="Avatar Studio — Auto-Zoom, Invisible Teleprompter & On-Device Live Avatar" width="100%" />
+
 </div>
 
 ---
